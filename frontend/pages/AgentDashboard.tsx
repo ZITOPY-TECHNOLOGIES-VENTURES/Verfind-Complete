@@ -5,13 +5,14 @@ import api from '../services/api';
 import AgentBankSetup from '../components/AgentBankSetup';
 import AgentProfile from '../components/AgentProfile';
 import PropertyDetail from '../components/PropertyDetail';
+import PropertyRequestsPanel from '../components/PropertyRequestsPanel';
 import NinVerificationModal from '../components/NinVerificationModal';
 import ThemeToggle from '../components/ThemeToggle';
 import UserMenu from '../components/UserMenu';
 import { ABUJA_DISTRICTS, PROPERTY_TYPE_LABELS, IMAGE_CATEGORIES, type Property, type Booking, type PropertyType, type ImageCategory, type CategorizedImage } from '../types';
 import { validateImageFile } from '../utils/imageValidation';
 
-type Tab = 'listings' | 'bookings' | 'bank' | 'profile';
+type Tab = 'listings' | 'bookings' | 'requests' | 'bank' | 'profile';
 
 interface FormState {
   title: string;
@@ -280,6 +281,9 @@ export default function AgentDashboard() {
             <img src="/verifind-logo.png" alt="Verifind" style={{ height: 80, width: 'auto' }} />
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button onClick={() => navigate('/requests')} style={{ padding: '8px 16px', background: 'var(--glass-bg-subtle)', border: '1.5px solid var(--border-color)', borderRadius: 10, fontWeight: 600, fontSize: 13, cursor: 'pointer', color: 'var(--text-primary)' }}>
+              📌 Property Requests
+            </button>
             <button onClick={() => navigate('/properties')} style={{ padding: '8px 16px', background: 'var(--glass-bg-subtle)', border: '1.5px solid var(--border-color)', borderRadius: 10, fontWeight: 600, fontSize: 13, cursor: 'pointer', color: 'var(--text-primary)' }}>
               🌐 View All Properties
             </button>
@@ -291,8 +295,8 @@ export default function AgentDashboard() {
 
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: 20 }}>
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 24, borderBottom: '1.5px solid var(--border-color)', paddingBottom: 0 }}>
-          {([['listings', 'My Listings'], ['bookings', 'Booking Requests'], ['bank', 'Bank Setup'], ['profile', 'Profile']] as [Tab, string][]).map(([t, label]) => (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 24, borderBottom: '1.5px solid var(--border-color)', paddingBottom: 0, flexWrap: 'wrap' }}>
+          {([['listings', 'My Listings'], ['bookings', 'Booking Requests'], ['requests', 'Property Requests'], ['bank', 'Bank Setup'], ['profile', 'Profile']] as [Tab, string][]).map(([t, label]) => (
             <button key={t} onClick={() => setTab(t)} style={{
               padding: '10px 18px', border: 'none', background: 'none', cursor: 'pointer',
               fontWeight: 700, fontSize: 14, color: tab === t ? 'var(--color-primary)' : 'var(--text-muted)',
@@ -382,6 +386,7 @@ export default function AgentDashboard() {
           </div>
         )}
 
+        {tab === 'requests' && <PropertyRequestsPanel mode="agent" />}
         {tab === 'bank' && <AgentBankSetup />}
         {tab === 'profile' && <AgentProfile />}
       </div>

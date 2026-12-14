@@ -117,6 +117,8 @@ export interface Booking {
   createdAt: string;
 }
 
+export type TenantRequestStatus = 'pending' | 'approved' | 'rejected';
+
 export interface TenantRequest {
   id: string;
   tenantId: string;
@@ -126,7 +128,9 @@ export interface TenantRequest {
   budget: number;
   propertyType: PropertyType;
   notes?: string;
-  status: string;
+  status: TenantRequestStatus;
+  adminNote?: string;
+  reviewedAt?: string;
   createdAt: string;
 }
 

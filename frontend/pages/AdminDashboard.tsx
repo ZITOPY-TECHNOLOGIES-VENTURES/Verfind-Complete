@@ -1,12 +1,14 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../services/api';
-import { PROPERTY_TYPE_LABELS, type Property, type PropertyType } from '../types';
+import { PROPERTY_TYPE_LABELS, type Property, type PropertyType, type TenantRequest } from '../types';
 import PropertyDetail from '../components/PropertyDetail';
+import PropertyRequestsPanel from '../components/PropertyRequestsPanel';
 import ThemeToggle from '../components/ThemeToggle';
 import UserMenu from '../components/UserMenu';
 
-type Tab = 'agents' | 'properties';
+type Tab = 'agents' | 'properties' | 'requests';
 
 interface Agent {
   id: string;
@@ -23,10 +25,12 @@ interface Agent {
 }
 
 export default function AdminDashboard() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>('agents');
   const [agents, setAgents] = useState<Agent[]>([]);
   const [properties, setProperties] = useState<Property[]>([]);
+  const [pendingRequests, setPendingRequests] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedProp, setSelectedProp] = useState<Property | null>(null);
   const [toast, setToast] = useState('');
@@ -39,12 +43,14 @@ export default function AdminDashboard() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [aRes, pRes] = await Promise.all([
+      const [aRes, pRes, rRes] = await Promise.all([
         api.get<{ agents: Agent[] }>('/api/admin/agents'),
         api.get<{ properties: Property[] }>('/api/admin/properties'),
+        api.get<{ requests: TenantRequest[] }>('/api/admin/requests?status=pending'),
       ]);
       setAgents(aRes.agents);
       setProperties(pRes.properties);
+      setPendingRequests((rRes.requests || []).length);
     } catch (err) { console.error(err); }
     finally { setLoading(false); }
   }, []);
@@ -79,6 +85,9 @@ export default function AdminDashboard() {
             <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Admin</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button onClick={() => navigate('/requests')} style={{ padding: '8px 16px', background: 'var(--glass-bg-subtle)', border: '1.5px solid var(--border-color)', borderRadius: 10, fontWeight: 600, fontSize: 13, cursor: 'pointer', color: 'var(--text-primary)' }}>
+              📌 Property Requests
+            </button>
             <ThemeToggle size={38} />
             <UserMenu />
           </div>
@@ -93,6 +102,7 @@ export default function AdminDashboard() {
             { label: 'Pending KYC', value: pendingKyc, color: '#f59e0b' },
             { label: 'Total Listings', value: properties.length, color: '#8b5cf6' },
             { label: 'Pending Verify', value: pendingVerify, color: '#E84C3D' },
+            { label: 'Pending Requests', value: pendingRequests, color: '#0A66C2' },
           ].map(s => (
             <div key={s.label} className="glass-card" style={{ padding: '18px 16px', borderRadius: 18, textAlign: 'center' }}>
               <div style={{ fontSize: 28, fontWeight: 900, color: s.color }}>{s.value}</div>
@@ -102,8 +112,8 @@ export default function AdminDashboard() {
         </div>
 
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 20, borderBottom: '1.5px solid var(--border-color)' }}>
-          {([['agents', 'Agents & KYC'], ['properties', 'Properties']] as [Tab, string][]).map(([t, label]) => (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 20, borderBottom: '1.5px solid var(--border-color)', flexWrap: 'wrap' }}>
+          {([['agents', 'Agents & KYC'], ['properties', 'Properties'], ['requests', 'Property Requests']] as [Tab, string][]).map(([t, label]) => (
             <button key={t} onClick={() => setTab(t)} style={{
               padding: '10px 18px', border: 'none', background: 'none', cursor: 'pointer',
               fontWeight: 700, fontSize: 14, marginBottom: -1.5,
@@ -111,6 +121,11 @@ export default function AdminDashboard() {
               borderBottom: tab === t ? '2.5px solid var(--color-primary)' : '2.5px solid transparent',
             }}>
               {label}
+              {t === 'requests' && pendingRequests > 0 && (
+                <span style={{ marginLeft: 6, background: '#0A66C2', color: '#fff', borderRadius: 99, fontSize: 11, padding: '1px 6px', fontWeight: 800 }}>
+                  {pendingRequests}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -182,6 +197,10 @@ export default function AdminDashboard() {
                   </div>
                 ))}
               </div>
+            )}
+            {/* Property Requests tab */}
+            {tab === 'requests' && (
+              <PropertyRequestsPanel mode="admin" onChanged={loadData} />
             )}
           </>
         )}

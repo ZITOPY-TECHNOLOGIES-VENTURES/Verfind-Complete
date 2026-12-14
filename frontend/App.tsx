@@ -11,6 +11,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const AgentDashboard = lazy(() => import('./pages/AgentDashboard'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const PropertyRequests = lazy(() => import('./pages/PropertyRequests'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
 const FAQ = lazy(() => import('./pages/FAQ'));
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="/dashboard" element={<PrivateRoute role="tenant"><Dashboard /></PrivateRoute>} />
             <Route path="/agent" element={<PrivateRoute role="agent"><AgentDashboard /></PrivateRoute>} />
             <Route path="/admin" element={<PrivateRoute role="admin"><AdminDashboard /></PrivateRoute>} />
+            <Route path="/requests" element={<PrivateRoute role={['admin', 'agent']}><PropertyRequests /></PrivateRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

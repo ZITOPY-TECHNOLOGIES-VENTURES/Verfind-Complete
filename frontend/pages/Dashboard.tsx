@@ -132,7 +132,7 @@ export default function Dashboard() {
         propertyType: reqType,
         notes: reqNotes,
       });
-      setReqSuccess('Property request submitted successfully! Verified agents will be notified.');
+      setReqSuccess('Property request submitted! It is pending admin review before being published to verified agents.');
       setReqLoc(''); setReqBudget(''); setReqNotes('');
       setTimeout(() => { setShowRequestModal(false); setReqSuccess(''); }, 2500);
     } catch (err: any) {

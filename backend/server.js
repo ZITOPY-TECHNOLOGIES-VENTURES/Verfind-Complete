@@ -705,12 +705,20 @@ app.put('/api/bookings/:id', auth, requireRole('agent'), async (req, res) => {
 // TENANT REQUEST ROUTES
 // ═══════════════════════════════════════════════════════════════════════════
 
-// POST /api/requests — tenant submits property request
+const REQUEST_STATUSES = ['pending', 'approved', 'rejected'];
+
+function sanitizeRequestForAgent(reqRecord) {
+  const { tenantEmail, ...safe } = reqRecord;
+  return safe;
+}
+
+// POST /api/requests — tenant submits property request (routed to admin for review)
 app.post('/api/requests', auth, requireRole('tenant'), async (req, res) => {
   try {
     const { preferredLocation, budget, propertyType, notes } = req.body;
-    if (!preferredLocation || !budget) {
-      return res.status(400).json({ message: 'preferredLocation and budget are required' });
+    const parsedBudget = parseFloat(budget);
+    if (!preferredLocation || !String(preferredLocation).trim() || !parsedBudget || parsedBudget <= 0) {
+      return res.status(400).json({ message: 'preferredLocation and valid budget are required' });
     }
 
     const tenant = await prisma.user.findUnique({
@@ -723,10 +731,11 @@ app.post('/api/requests', auth, requireRole('tenant'), async (req, res) => {
         tenantId: req.user.id,
         tenantName: tenant?.username,
         tenantEmail: tenant?.email,
-        preferredLocation,
-        budget: parseFloat(budget) || 0,
+        preferredLocation: String(preferredLocation).trim(),
+        budget: parsedBudget,
         propertyType: propertyType || 'Self_contain',
-        notes: notes || null,
+        notes: notes ? String(notes).trim() : null,
+        status: 'pending',
       },
     });
 
@@ -737,12 +746,40 @@ app.post('/api/requests', auth, requireRole('tenant'), async (req, res) => {
   }
 });
 
-// GET /api/requests — fetch requests
+// GET /api/requests — fetch requests by role
 app.get('/api/requests', auth, async (req, res) => {
   try {
-    const where = req.user.role === 'tenant' ? { tenantId: req.user.id } : { status: 'active' };
-    const requests = await prisma.tenantRequest.findMany({ where, orderBy: { createdAt: 'desc' } });
-    res.json({ success: true, requests });
+    if (req.user.role === 'tenant') {
+      const requests = await prisma.tenantRequest.findMany({
+        where: { tenantId: req.user.id },
+        orderBy: { createdAt: 'desc' },
+      });
+      return res.json({ success: true, requests });
+    }
+
+    if (req.user.role === 'agent') {
+      const agent = await prisma.user.findUnique({
+        where: { id: req.user.id },
+        select: { isKycVerified: true },
+      });
+      if (!agent?.isKycVerified) {
+        return res.status(403).json({ message: 'KYC verification is required to view property requests.' });
+      }
+      const requests = await prisma.tenantRequest.findMany({
+        where: { status: 'approved' },
+        orderBy: { createdAt: 'desc' },
+      });
+      return res.json({ success: true, requests: requests.map(sanitizeRequestForAgent) });
+    }
+
+    if (req.user.role === 'admin') {
+      const { status } = req.query;
+      const where = status && REQUEST_STATUSES.includes(String(status)) ? { status: String(status) } : {};
+      const requests = await prisma.tenantRequest.findMany({ where, orderBy: { createdAt: 'desc' } });
+      return res.json({ success: true, requests });
+    }
+
+    res.status(403).json({ message: 'Forbidden' });
   } catch (err) {
     console.error('GET /api/requests:', err.message);
     res.status(500).json({ message: 'Failed to fetch property requests' });
@@ -1116,6 +1153,47 @@ app.put('/api/admin/properties/:id/verify', auth, requireRole('admin'), async (r
     res.json({ success: true, property });
   } catch (err) {
     res.status(500).json({ message: 'Failed to update verification' });
+  }
+});
+
+// GET /api/admin/requests
+app.get('/api/admin/requests', auth, requireRole('admin'), async (req, res) => {
+  try {
+    const { status } = req.query;
+    const where = status && REQUEST_STATUSES.includes(String(status)) ? { status: String(status) } : {};
+    const requests = await prisma.tenantRequest.findMany({ where, orderBy: { createdAt: 'desc' } });
+    res.json({ success: true, requests });
+  } catch (err) {
+    console.error('GET /api/admin/requests:', err.message);
+    res.status(500).json({ message: 'Failed to fetch property requests' });
+  }
+});
+
+// PUT /api/admin/requests/:id/review — approve (publish to agents) or reject a tenant request
+app.put('/api/admin/requests/:id/review', auth, requireRole('admin'), async (req, res) => {
+  try {
+    const { action, adminNote } = req.body;
+    if (!['approve', 'reject'].includes(action)) {
+      return res.status(400).json({ message: "action must be 'approve' or 'reject'" });
+    }
+
+    const existing = await prisma.tenantRequest.findUnique({ where: { id: req.params.id } });
+    if (!existing) return res.status(404).json({ message: 'Property request not found' });
+
+    const updated = await prisma.tenantRequest.update({
+      where: { id: req.params.id },
+      data: {
+        status: action === 'approve' ? 'approved' : 'rejected',
+        adminNote: adminNote ? String(adminNote).trim() : null,
+        reviewedBy: req.user.id,
+        reviewedAt: new Date(),
+      },
+    });
+
+    res.json({ success: true, request: updated });
+  } catch (err) {
+    console.error('PUT /api/admin/requests/:id/review:', err.message);
+    res.status(500).json({ message: 'Failed to review property request' });
   }
 });
 
