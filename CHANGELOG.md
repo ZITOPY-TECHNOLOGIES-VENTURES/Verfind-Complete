@@ -8,6 +8,22 @@ Junior Dev: zimaofficial-web
 
 ---
 
+## 2026-12-14 — Property Request Portal & Approval Workflow
+
+### Added
+- **Admin approval workflow for tenant property requests** (`backend/server.js`, `backend/prisma/schema.prisma`, `backend/prisma/schema.postgresql.prisma`):
+  - New `TenantRequest` submissions now default to `status: 'pending'` (with `adminNote`, `reviewedBy`, and `reviewedAt` fields via migration `20261214000000_tenant_request_approval_workflow`).
+  - Added admin endpoints `GET /api/admin/requests` and `PUT /api/admin/requests/:id/review` (`approve` / `reject`).
+  - `GET /api/requests` now restricts agent access to KYC-verified agents (`isKycVerified: true`), returns only `approved` requests, and strips `tenantEmail` before returning to agents.
+- **Shared Property Requests Portal UI** (`frontend/components/PropertyRequestsPanel.tsx`, `frontend/pages/PropertyRequests.tsx`, `frontend/App.tsx`):
+  - Added dedicated `/requests` route (`admin` & `agent`) plus **Property Requests** tabs and header links in both `AdminDashboard.tsx` (with Pending Requests stat card & badge) and `AgentDashboard.tsx`.
+  - Updated tenant submission confirmation copy in `Dashboard.tsx` to reflect pending admin review.
+- **Tests**: Expanded `backend/__tests__/requests.test.js` covering pending routing, unverified-agent `403` gating, `tenantEmail` redaction, and admin approve/reject flows (`4/4` suites, `31/31` tests passing; `frontend` `tsc --noEmit && vite build` passing).
+
+(rraammsseeyy / Antigravity)
+
+---
+
 ## 2026-04-28 — V2 REBUILD
 
 ### Architecture
