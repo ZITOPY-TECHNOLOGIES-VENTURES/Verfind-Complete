@@ -8,6 +8,18 @@ Junior Dev: zimaofficial-web
 
 ---
 
+## 2026-12-28 — Patch Critical Security Alerts (`vite`, `proxy-addr`, `cross-spawn`)
+
+### Security
+- **Upgraded `vite` (`^6.4.2` → `^6.4.6`)** (`frontend/package.json`, `frontend/package-lock.json`) to patch `GHSA-p4f5-76q4-ffq7` / `CVE-2026-140097` (Dependabot #73 — network-exposed dev server RCE).
+- **Updated `proxy-addr` (`2.0.7` → `2.0.8`)** (`backend/package-lock.json`) to patch `GHSA-jqcg-44mw-7w3h` / `CVE-2026-90711` (Dependabot #53 — IP spoofing via malformed IPv4-mapped IPv6 trust subnets).
+- **Updated `cross-spawn` (`7.0.6` → `7.1.2`)** (`backend/package-lock.json`) to patch `GHSA-ghv9-86vm-4v8m` (critical) and `GHSA-m6qr-m48x-3xhh` (high) — Windows batch/argument injection.
+- **Verified**: `frontend` `tsc --noEmit && vite build` passed (`vite v6.4.6`); `backend` Jest suite passed (`4/4` suites, `31/31` tests); `0` critical advisories remaining in `npm audit`.
+
+(rraammsseeyy / Antigravity)
+
+---
+
 ## 2026-12-14 — Property Request Portal & Approval Workflow
 
 ### Added
